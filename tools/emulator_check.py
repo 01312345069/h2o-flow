@@ -176,7 +176,6 @@ def alarm_checks():
 
 def large():
     sh("settings put system font_scale 2.0"); time.sleep(3); launch()
-    if find("isn't responding"): tap("Wait")
     shot("12-large-font-home"); scroll(); scroll(); shot("13-large-font-routine")
     for _ in range(4): scroll(False)
     tap("সেটিংস")
@@ -194,6 +193,8 @@ adb("install", "-r", APK, check=True)
 set_clock(7, 30)
 # The moving water keeps the screen reader of this script waiting.
 sh("settings put global animator_duration_scale 0")
+# A slow emulator's own launcher can cover the app with "isn't responding".
+sh("settings put global hide_error_dialogs 1")
 
 perms = sh(f"dumpsys package {PKG}").split("requested permissions:")[1].split("install permissions")[0]
 check("no internet permission", "INTERNET" not in perms)
@@ -215,5 +216,6 @@ for name, run in (("screens", screens), ("alarms", alarm_checks), ("large", larg
 crash = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
 check("no crash", PKG not in crash, crash[-1500:] if PKG in crash else "")
 
+check("app never froze", f"ANR in {PKG}" not in adb("logcat", "-d").decode(errors="replace"))
 print("FAILED: " + ", ".join(failed) if failed else "ALL PASSED")
 sys.exit(1 if failed else 0)
