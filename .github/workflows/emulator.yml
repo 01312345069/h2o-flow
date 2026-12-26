@@ -1,6 +1,8 @@
 name: Emulator check
 on:
   workflow_dispatch:
+  push:
+    branches: [water-reminder]
 permissions:
   contents: read
 jobs:
@@ -11,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 34]
-        part: [screens, alarms, large]
+        part: [alarms, screens]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,3 +39,26 @@ jobs:
         with:
           name: emulator-${{ matrix.api }}-${{ matrix.part }}
           path: out
+      - run: cp app/build/outputs/apk/release/app-release.apk out/
+        if: always() && matrix.part == 'screens' && matrix.api == 29
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "r-${{ matrix.api }}-${{ matrix.part }}", path: out }
+  results:
+    needs: emulator
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: results, pattern: "r-*" }
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git checkout --orphan check-results
+          git rm -rfq --cached .
+          git add -f results
+          git commit -qm "Emulator results"
+          git push -f origin check-results

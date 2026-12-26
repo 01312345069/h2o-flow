@@ -1,6 +1,6 @@
 import math, os, struct, wave
 
-RATE = 11025  # The highest note is 1.7 kHz, so more would only make the app bigger.
+RATE = 8000  # The highest note is 1.7 kHz, so more would only make the app bigger.
 OUT = os.path.join(os.path.dirname(__file__), "../app/src/main/res/raw")
 TONES = {
     "drop_1": [(0.0, 520), (0.45, 700), (0.95, 600)],

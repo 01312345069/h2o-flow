@@ -12,6 +12,7 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "1.1"
+        resourceConfigurations += listOf("en", "bn")
     }
     signingConfigs {
         getByName("debug") {
@@ -31,7 +32,9 @@ android {
         }
     }
     packaging {
-        dex { useLegacyPackaging = true }  // Compressed, for a smaller download.
+        // Compressed, for a smaller download.
+        dex { useLegacyPackaging = true }
+        jniLibs { useLegacyPackaging = true }
         resources { excludes += listOf("META-INF/**", "kotlin/**", "DebugProbesKt.bin") }
     }
     dependenciesInfo { includeInApk = false }
