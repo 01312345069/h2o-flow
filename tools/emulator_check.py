@@ -39,17 +39,19 @@ def shot(name):
 
 def nodes():
     for _ in range(5):
-        sh("uiautomator dump /sdcard/ui.xml")
+        said = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1")
         xml = adb("exec-out", "cat", "/sdcard/ui.xml")
         try:
             return list(ET.fromstring(xml).iter("node"))
         except ET.ParseError:
+            print("screen not readable:", said.strip()[:200], flush=True)
             time.sleep(1)
     return []
 
 
 def find(text):
-    for n in nodes():
+    # Exact matches first, so "Allow" is the button and not the question.
+    for n in sorted(nodes(), key=lambda n: text not in (n.get("text"), n.get("content-desc"))):
         if text in n.get("text", "") or text in n.get("content-desc", ""):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
             if x2 > x1 and y2 > y1:
@@ -190,6 +192,8 @@ sh("settings put global auto_time 0; settings put global auto_time_zone 0")
 sh("setprop persist.sys.timezone Asia/Dhaka; su 0 service call alarm 3 s16 Asia/Dhaka")
 adb("install", "-r", APK, check=True)
 set_clock(7, 30)
+# The moving water keeps the screen reader of this script waiting.
+sh("settings put global animator_duration_scale 0")
 
 perms = sh(f"dumpsys package {PKG}").split("requested permissions:")[1].split("install permissions")[0]
 check("no internet permission", "INTERNET" not in perms)

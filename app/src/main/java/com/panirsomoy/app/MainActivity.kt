@@ -408,7 +408,9 @@ fun SettingsScreen(initial: Config, save: (Config) -> Unit, close: () -> Unit) {
                 Alarms.test(c, d.tone)
                 Toast.makeText(c, d.t("২ থেকে ৪ মিনিটের মধ্যে বাজবে। স্ক্রিন বন্ধ করে রাখুন।",
                     "It will play in 2 to 4 minutes. Turn the screen off."), Toast.LENGTH_LONG).show()
-            }, Modifier.heightIn(min = 48.dp)) { Text(d.t("২ মিনিট পর পরীক্ষা করুন", "Test in 2 minutes")) }
+            }, Modifier.heightIn(min = 48.dp)) {
+                Text(d.t("২ মিনিট পর পরীক্ষা করুন", "Test in 2 minutes"), textAlign = TextAlign.Center)
+            }
         }
         Panel {
             Heading(d.t("টোন না বাজলে", "If the tone does not play"))
@@ -421,7 +423,9 @@ fun SettingsScreen(initial: Config, save: (Config) -> Unit, close: () -> Unit) {
             OutlinedButton({
                 c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:${c.packageName}")))
-            }, Modifier.heightIn(min = 48.dp)) { Text(d.t("অ্যাপের সেটিংস খুলুন", "Open app settings")) }
+            }, Modifier.heightIn(min = 48.dp)) {
+                Text(d.t("অ্যাপের সেটিংস খুলুন", "Open app settings"), textAlign = TextAlign.Center)
+            }
         }
         Panel {
             Heading("ভাষা / Language")
