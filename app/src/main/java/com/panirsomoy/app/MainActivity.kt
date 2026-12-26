@@ -418,6 +418,8 @@ fun SettingsScreen(initial: Config, save: (Config) -> Unit, close: () -> Unit) {
                 "The tone can be up to 15 minutes late. It is not heard in silent mode or Do Not Disturb."))
             Text(d.t("Samsung: Battery, তারপর Background usage limits, তারপর Never sleeping apps-এ অ্যাপটি যোগ করুন।",
                 "Samsung: Battery, Background usage limits, then add this app to Never sleeping apps."))
+            Text(d.t("Samsung, Android 10: Device care, তারপর Battery, তারপর App power management, তারপর Apps that won't be put to sleep-এ অ্যাপটি যোগ করুন।",
+                "Samsung with Android 10: Device care, Battery, App power management, then add this app to Apps that won't be put to sleep."))
             Text(d.t("Xiaomi: অ্যাপের সেটিংসে Autostart চালু করুন এবং Battery saver-এ No restrictions দিন।",
                 "Xiaomi: turn on Autostart and set Battery saver to No restrictions."))
             OutlinedButton({

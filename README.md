@@ -10,7 +10,8 @@ water-drop tone at each drinking time. No internet, login, ads or tracking.
 - **Signing:** `app/debug.keystore` is committed on purpose, so that a new
   version installs over the old one. The key is public, so install the app
   only from this repository.
-- **Font:** Hind Siliguri, reduced to Bangla and basic Latin letters, SIL Open Font License
+- **Font:** Hind Siliguri, reduced to Bangla and basic Latin letters and with
+  a corrected ১ (taken from its Light and Bold weights), SIL Open Font License
   (`app/src/main/assets/HindSiliguri-OFL.txt`).
 
 This app does not give medical advice.
