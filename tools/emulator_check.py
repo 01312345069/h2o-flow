@@ -1,4 +1,4 @@
-"""Checks the installed debug APK on a running emulator and takes screenshots.
+"""Checks the release APK on a running emulator and takes screenshots.
 
 Usage: python3 tools/emulator_check.py OUTPUT_FOLDER [screens|alarms|large]
 Without a part, all three run one after another.
@@ -7,7 +7,7 @@ import datetime, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 PKG = "com.panirsomoy.app"
-APK = "app/build/outputs/apk/debug/app-debug.apk"
+APK = "app/build/outputs/apk/release/app-release.apk"
 OUT = sys.argv[1]
 PARTS = sys.argv[2:] or ["screens", "alarms", "large"]
 os.makedirs(OUT, exist_ok=True)

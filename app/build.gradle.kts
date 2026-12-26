@@ -8,10 +8,10 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.panirsomoy.app"
-        minSdk = 31
+        minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     signingConfigs {
         getByName("debug") {
@@ -21,6 +21,20 @@ android {
             keyPassword = "android"
         }
     }
+    buildTypes {
+        // The small build to install. Same key as the debug build, so it installs over it.
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+    packaging {
+        dex { useLegacyPackaging = true }  // Compressed, for a smaller download.
+        resources { excludes += listOf("META-INF/**", "kotlin/**", "DebugProbesKt.bin") }
+    }
+    dependenciesInfo { includeInApk = false }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
