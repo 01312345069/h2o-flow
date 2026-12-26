@@ -86,12 +86,14 @@ def tap(text, scrolls=0):
             return True
         if i < scrolls:
             scroll()
-    check(f"tap {text}", False, "not found")
+    check(f"tap {text}", False, "not found. On screen: " + " | ".join(
+        n.get("text") for n in nodes() if n.get("text"))[:600])
     return False
 
 
-def launch():
-    sh(f"am start -W -n {PKG}/.MainActivity")
+def launch(fresh=False):
+    """fresh restarts the app, so that every page is at its top again."""
+    sh(f"am start -W {'-S ' if fresh else ''}-n {PKG}/.MainActivity")
     time.sleep(3)
 
 
@@ -131,12 +133,12 @@ def wait_note(seconds):
 def screens():
     scroll(); scroll(); shot("06-routine")
 
-    launch()
-    for _ in range(4): scroll(False)
+    launch(fresh=True)
     tap("সেটিংস"); shot("07-settings")
     for i in range(5):
         scroll(); shot(f"08-settings-{i + 1}")
-    for _ in range(7): scroll(False)
+    launch(fresh=True)
+    tap("সেটিংস")
     tap("আছে, বা নিশ্চিত নই", 3)
     for _ in range(4): scroll(False)
     tap("সাধারণ গাইডলাইন")
@@ -189,7 +191,7 @@ def alarm_checks():
 def large():
     sh("settings put system font_scale 2.0"); time.sleep(3); launch()
     shot("12-large-font-home"); scroll(); scroll(); shot("13-large-font-routine")
-    for _ in range(4): scroll(False)
+    launch(fresh=True)
     tap("সেটিংস")
     for i in range(9):
         shot(f"14-large-font-settings-{i + 1}"); scroll()
