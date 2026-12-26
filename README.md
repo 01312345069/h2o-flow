@@ -3,6 +3,14 @@
 A private, offline water reminder for Android 10 and newer. It plays one soft
 water-drop tone at each drinking time. No internet, login, ads or tracking.
 
+## ডাউনলোড
+
+**[PanirSomoy.apk ডাউনলোড করুন](https://github.com/01312345069/h2o-flow/raw/main/apk/PanirSomoy.apk)** (v1.2, ১.১ MB, Android 10 বা নতুন)
+
+ফাইলটি খুলে **Install** চাপুন। ফোন চাইলে "Install unknown apps" চালু করুন।
+
+## For developers
+
 - **Build:** `gradle testDebugUnitTest assembleRelease` (JDK 17, Gradle 8.9), or
   download `panir-somoy-apk` from the latest **Build APK** run under Actions.
 - **Tones:** made by `python3 tools/make_tones.py`.
