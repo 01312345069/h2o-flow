@@ -8,7 +8,8 @@ water-drop tone at each drinking time. No internet, login, ads or tracking.
 - **Tones:** made by `python3 tools/make_tones.py`.
 - **Emulator check:** `python3 tools/emulator_check.py out`
 - **Signing:** `app/debug.keystore` is committed on purpose, so that a new
-  version installs over the old one. Keep this repository private.
+  version installs over the old one. The key is public, so install the app
+  only from this repository.
 - **Font:** Hind Siliguri, SIL Open Font License
   (`app/src/main/assets/HindSiliguri-OFL.txt`).
 

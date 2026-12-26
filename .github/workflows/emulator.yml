@@ -13,6 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [31, 34]
+        part: [screens, alarms, large]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,9 +33,30 @@ jobs:
           arch: x86_64
           profile: pixel_4
           disable-animations: false
-          script: python3 tools/emulator_check.py out
+          script: python3 tools/emulator_check.py out ${{ matrix.part }}
+      - run: cp app/build/outputs/apk/debug/app-debug.apk out/
+        if: always() && matrix.part == 'screens' && matrix.api == 34
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-${{ matrix.api }}
+          name: emulator-${{ matrix.api }}-${{ matrix.part }}
           path: out
+  # TEMPORARY: puts the screenshots on a branch while the app is being checked.
+  results:
+    needs: emulator
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: results }
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git checkout --orphan check-results
+          git rm -rfq --cached .
+          git add -f results
+          git commit -qm "Emulator results"
+          git push -f origin check-results

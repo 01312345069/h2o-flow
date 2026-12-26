@@ -1,6 +1,7 @@
 """Checks the installed debug APK on a running emulator and takes screenshots.
 
-Usage: python3 tools/emulator_check.py OUTPUT_FOLDER
+Usage: python3 tools/emulator_check.py OUTPUT_FOLDER [screens|alarms|large]
+Without a part, all three run one after another.
 """
 import datetime, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -8,6 +9,7 @@ import xml.etree.ElementTree as ET
 PKG = "com.panirsomoy.app"
 APK = "app/build/outputs/apk/debug/app-debug.apk"
 OUT = sys.argv[1]
+PARTS = sys.argv[2:] or ["screens", "alarms", "large"]
 os.makedirs(OUT, exist_ok=True)
 failed = []
 
@@ -112,6 +114,77 @@ def wait_note(seconds):
     return ""
 
 
+def screens():
+    scroll(); scroll(); shot("06-routine")
+
+    launch()
+    for _ in range(4): scroll(False)
+    tap("সেটিংস"); shot("07-settings")
+    for i in range(5):
+        scroll(); shot(f"08-settings-{i + 1}")
+    for _ in range(7): scroll(False)
+    tap("আছে, বা নিশ্চিত নই", 3)
+    for _ in range(4): scroll(False)
+    tap("সাধারণ গাইডলাইন")
+    tap("সেভ করুন", 9)
+    check("guide is blocked with a health risk", bool(find("স্বাস্থ্যঝুঁকি থাকলে")))
+    shot("09-guide-blocked")
+    sh("input keyevent BACK"); time.sleep(1)
+
+
+def alarm_checks():
+    # A tone in deep sleep, with the app closed and the screen off.
+    stop(); set_clock(8, 48)
+    sh("input keyevent SLEEP"); sh("dumpsys battery unplug"); print(sh("dumpsys deviceidle force-idle"))
+    n = wait_note(330)
+    print("Tone came at", sh("date"), sh("dumpsys deviceidle get deep"))
+    check("tone in deep sleep", "পানি খাওয়ার সময়" in n)
+    check("guide amount in notification", "সর্বোচ্চ ২০০ মিলি" in n)
+    check("tone sound", "raw/drop_1" in n, " | ".join(l.strip() for l in n.splitlines() if "ound" in l)[:400])
+    print("\n".join(l for l in sh("dumpsys audio").splitlines() if "USAGE_NOTIFICATION" in l and "piid" in l)[-800:])
+    check("next alarm is set", bool(alarms()), alarms())
+    sh("dumpsys deviceidle unforce"); sh("dumpsys battery reset")
+    sh("input keyevent WAKEUP"); shot("10-lock-screen")
+    sh("wm dismiss-keyguard"); time.sleep(1)
+    sh("cmd statusbar expand-notifications"); shot("11-notification"); sh("cmd statusbar collapse")
+
+    # A tone that is missed by more than 30 minutes is dropped.
+    sh("service call notification 1"); launch()
+    sh("cmd statusbar expand-notifications"); time.sleep(1)
+    p = find("পানি খাওয়ার সময়")
+    if p: sh(f"input swipe {p[0]} {p[1]} 1070 {p[1]} 150")
+    time.sleep(1); sh("cmd statusbar collapse")
+    check("old notification removed", not note())
+    stop(); set_clock(11, 10); time.sleep(15)
+    check("missed tone is not carried over", not note())
+
+    # Alarms come back after a restart without opening the app.
+    adb("reboot"); time.sleep(20); adb("wait-for-device")
+    for _ in range(60):
+        if sh("getprop sys.boot_completed").strip() == "1": break
+        time.sleep(3)
+    found = []
+    for _ in range(24):
+        found = alarms()
+        if found: break
+        time.sleep(5)
+    check("alarm is back after restart", bool(found), found)
+    sh("wm dismiss-keyguard"); time.sleep(5)
+
+
+def large():
+    sh("settings put system font_scale 2.0"); time.sleep(3); launch()
+    if find("isn't responding"): tap("Wait")
+    shot("12-large-font-home"); scroll(); scroll(); shot("13-large-font-routine")
+    for _ in range(4): scroll(False)
+    tap("সেটিংস")
+    for i in range(9):
+        shot(f"14-large-font-settings-{i + 1}"); scroll()
+    sh("input keyevent BACK")
+    sh("settings put system font_scale 1.0"); sh("cmd uimode night yes"); time.sleep(3)
+    launch(); shot("15-dark-home")
+
+
 adb("root"); time.sleep(4); adb("wait-for-device")
 sh("settings put global auto_time 0; settings put global auto_time_zone 0")
 sh("setprop persist.sys.timezone Asia/Dhaka; su 0 service call alarm 3 s16 Asia/Dhaka")
@@ -131,70 +204,10 @@ if find("Allow"):
 shot("05-home")
 check("home shows next tone 8:50", bool(find("৮:৫০")))
 check("alarm is set", bool(alarms()), alarms())
-scroll(); scroll(); shot("06-routine")
+for name, run in (("screens", screens), ("alarms", alarm_checks), ("large", large)):
+    if name in PARTS:
+        run()
 
-launch()
-for _ in range(4): scroll(False)
-tap("সেটিংস"); shot("07-settings")
-for i in range(5):
-    scroll(); shot(f"08-settings-{i + 1}")
-for _ in range(7): scroll(False)
-tap("আছে, বা নিশ্চিত নই", 3)
-for _ in range(4): scroll(False)
-tap("সাধারণ গাইডলাইন")
-tap("সেভ করুন", 9)
-check("guide is blocked with a health risk", bool(find("স্বাস্থ্যঝুঁকি থাকলে")))
-shot("09-guide-blocked")
-sh("input keyevent BACK"); time.sleep(1)
-
-# A tone in deep sleep, with the app closed and the screen off.
-stop(); set_clock(8, 48)
-sh("input keyevent SLEEP"); sh("dumpsys battery unplug"); print(sh("dumpsys deviceidle force-idle"))
-n = wait_note(330)
-print("Tone came at", sh("date"), sh("dumpsys deviceidle get deep"))
-check("tone in deep sleep", "পানি খাওয়ার সময়" in n)
-check("guide amount in notification", "সর্বোচ্চ ২০০ মিলি" in n)
-check("tone sound", "raw/drop_1" in n, " | ".join(l.strip() for l in n.splitlines() if "ound" in l)[:400])
-print("\n".join(l for l in sh("dumpsys audio").splitlines() if "USAGE_NOTIFICATION" in l and "piid" in l)[-800:])
-check("next alarm is set", bool(alarms()), alarms())
-sh("dumpsys deviceidle unforce"); sh("dumpsys battery reset")
-sh("input keyevent WAKEUP"); shot("10-lock-screen")
-sh("wm dismiss-keyguard"); time.sleep(1)
-sh("cmd statusbar expand-notifications"); shot("11-notification"); sh("cmd statusbar collapse")
-
-# A tone that is missed by more than 30 minutes is dropped.
-sh("service call notification 1"); launch()
-sh("cmd statusbar expand-notifications"); time.sleep(1)
-p = find("পানি খাওয়ার সময়")
-if p: sh(f"input swipe {p[0]} {p[1]} 1070 {p[1]} 150")
-time.sleep(1); sh("cmd statusbar collapse")
-check("old notification removed", not note())
-stop(); set_clock(11, 10); time.sleep(15)
-check("missed tone is not carried over", not note())
-
-# Alarms come back after a restart without opening the app.
-adb("reboot"); time.sleep(20); adb("wait-for-device")
-for _ in range(60):
-    if sh("getprop sys.boot_completed").strip() == "1": break
-    time.sleep(3)
-found = []
-for _ in range(24):
-    found = alarms()
-    if found: break
-    time.sleep(5)
-check("alarm is back after restart", bool(found), found)
-sh("wm dismiss-keyguard"); time.sleep(5)
-
-sh("settings put system font_scale 2.0"); time.sleep(3); launch()
-if find("isn't responding"): tap("Wait")
-shot("12-large-font-home"); scroll(); scroll(); shot("13-large-font-routine")
-for _ in range(4): scroll(False)
-tap("সেটিংস")
-for i in range(9):
-    shot(f"14-large-font-settings-{i + 1}"); scroll()
-sh("input keyevent BACK")
-sh("settings put system font_scale 1.0"); sh("cmd uimode night yes"); time.sleep(3)
-launch(); shot("15-dark-home")
 crash = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
 check("no crash", PKG not in crash, crash[-1500:] if PKG in crash else "")
 
