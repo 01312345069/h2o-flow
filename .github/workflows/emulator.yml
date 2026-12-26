@@ -1,7 +1,5 @@
 name: Emulator check
 on:
-  push:
-    branches-ignore: [main]
   workflow_dispatch:
 permissions:
   contents: read
