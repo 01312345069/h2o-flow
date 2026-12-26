@@ -50,6 +50,7 @@ def nodes():
 
 
 def find(text):
+    close_launcher_error()
     # Exact matches first, so "Allow" is the button and not the question.
     for n in sorted(nodes(), key=lambda n: text not in (n.get("text"), n.get("content-desc"))):
         if text in n.get("text", "") or text in n.get("content-desc", ""):
@@ -57,6 +58,17 @@ def find(text):
             if x2 > x1 and y2 > y1:
                 return (x1 + x2) // 2, (y1 + y2) // 2
     return None
+
+
+def close_launcher_error():
+    """A slow emulator's own launcher can cover the app with "isn't responding"."""
+    seen = nodes()
+    if any("isn't responding" in n.get("text", "") for n in seen):
+        for n in seen:
+            if n.get("text") == "Wait":
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                time.sleep(2)
 
 
 def scroll(down=True):
@@ -193,14 +205,12 @@ adb("install", "-r", APK, check=True)
 set_clock(7, 30)
 # The moving water keeps the screen reader of this script waiting.
 sh("settings put global animator_duration_scale 0")
-# A slow emulator's own launcher can cover the app with "isn't responding".
-sh("settings put global hide_error_dialogs 1")
 
 perms = sh(f"dumpsys package {PKG}").split("requested permissions:")[1].split("install permissions")[0]
 check("no internet permission", "INTERNET" not in perms)
 check("no exact alarm permission", "EXACT_ALARM" not in perms, " ".join(perms.split()))
 
-launch(); shot("01-wake")
+launch(); close_launcher_error(); shot("01-wake")
 tap("পরের ধাপ"); shot("02-sleep")
 tap("পরের ধাপ"); shot("03-risks")
 tap("না, কোনোটিই নেই", 3)
